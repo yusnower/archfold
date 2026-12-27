@@ -50,7 +50,7 @@
    - `true`、`false`、`null`；可选参数直接省略，不建议显式传 `undefined`。
 2. **静态数组 `[e1, e2, ...arr]`**：元素须为白名单表达式；展开目标须为已声明的静态数组变量。
 3. **静态对象 `{ k: v, shorthand, ...obj }`**：键只能是静态标识符、字符串或数字字面量，禁止计算键；任何层级禁止 `__proto__`、`prototype`、`constructor`（`BLOCKED_PROPERTY`）。展开目标须为已声明的普通静态对象；禁止展开 `Card`、`FieldPort`、`PresetFn`。公共字段可这样复用：
-   ```jsd
+   ```js
    const timestamps = { createdAt: field("timestamptz") }
    ```
 4. **静态属性与下标访问**：支持 `a.b.c`、`a["b"]`，用于字段锚点；下标必须是静态字符串字面量，拒绝 `a[i]`。特殊字符字段可写 `headers["x-trace-id"]`。
@@ -191,7 +191,8 @@
 - 同一阶段内按链参数顺序、链内书写顺序为每跳编号 `<阶段短标>.1`、`.2`……。
 - 完全不写 `step` 时，顶层未消费独立链归入隐式无阶段流，按 `1`、`2`、`3`……编号。
 
-```jsd
+```js
+// 片段示例：假设 user、orderSvc、order、db、apple、mq、callback 已在前文声明
 step("① 生成预订单",
   user.to("https", orderSvc).to("route", order).to("write", db, "写 PENDING")
 )

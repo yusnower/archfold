@@ -176,4 +176,4 @@ step("② 防重并生效",
 )
 ```
 
-完整可复用版本见仓库 `examples/` 下对应文档。
+完整可复用版本见仓库 [`examples/`](https://github.com/yusnower/archfold/tree/main/examples) 下对应文档。

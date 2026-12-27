@@ -1,0 +1,19 @@
+name: Validate Archfold Skill
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate skill structure and links
+        run: node scripts/validate-skill.mjs
+      - name: Verify npx skills discovery
+        run: npx --yes skills@1.12.2 add . --list
