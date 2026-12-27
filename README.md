@@ -64,7 +64,7 @@ ln -s "$(pwd)/skills/archfold-doc" <TOOL_SKILLS_DIR>/archfold-doc
 npx skills add <archfold>/skills --skill archfold-doc -a codex
 ```
 
-常见 skills 目录包括 `~/.codex/skills`、`~/.claude/skills`、`~/.agents/skills` 或项目级 `.agents/skills` / `.claude/skills`；以具体工具文档为准。
+常见 skills 目录包括 `~/.agents/skills`、`~/.claude/skills` 或项目级 `.agents/skills` / `.claude/skills`；以具体工具文档为准。
 
 安装后让工具重新发现 skills，再提出“用 Archfold 设计评论系统数据模型”或“生成 K8S 三阶段订阅架构图”等请求。AI 应加载 Skill，输出 Markdown 说明和 ` ```jsd ` 代码块。完整规则见 [jsd 语言规范](skills/archfold-doc/references/jsd-spec.md)。
 
