@@ -1,0 +1,20 @@
+{
+  "name": "archfold-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.13.1",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "pnpm --filter @archfold/jsd build",
+    "typecheck": "pnpm --filter @archfold/jsd typecheck",
+    "test": "pnpm --filter @archfold/jsd test",
+    "validate:skill": "node scripts/validate-skill.mjs",
+    "validate": "pnpm run build && pnpm run typecheck && pnpm run test && pnpm run validate:skill"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}

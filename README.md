@@ -1,17 +1,110 @@
 # Archfold
 
 [![Install via skills.sh](https://img.shields.io/badge/skills.sh-install-green)](https://skills.sh/yusnower/archfold)
+[![npm @archfold/jsd](https://img.shields.io/badge/npm-%40archfold%2Fjsd-cb3837)](packages/jsd)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-用 Markdown 中的 `jsd` 代码块描述架构图。`jsd` 采用受限声明式 JavaScript 子集，以卡片、字段、连线与阶段四类原语统一表达数据模型、服务拓扑与业务流程，适合由 AI 编程工具通过 Agent Skill 稳定生成。
+用 Markdown 中的 `jsd` 代码块描述架构图。`jsd` 采用受限声明式 JavaScript 子集，以卡片、字段、连线与阶段四类原语统一表达数据模型、服务拓扑与业务流程，既适合由 AI 编程工具通过 Agent Skill 稳定生成，也支持通过 `@archfold/jsd` NPM 包在 IDE 中单文件 / 多文件编写全量架构并获得完整代码提示。
 
-## v0.0.1 范围
+## 开源能力一览
 
-- 提供可安装的 `archfold-doc` Agent Skill、完整语法规范与常见建模范式。
-- 提供 TypeScript 类型声明，以及多模数据、K8S 订阅、服务穿透库表字段三个范本。
-- 聚焦单篇 Markdown 内的自包含 `jsd` 代码块。
+- **`@archfold/jsd` 导出包（`packages/jsd`）**：零运行时依赖，支持 `npm` / `pnpm` / `yarn` / `bun` 安装；提供 `card`、`field`、`slot`、`step` 运行时原语、与规范对齐的 TypeScript 类型提示、`stripJsdModuleSyntax` / `composeJsdSources` / `formatJsdMarkdown` 以及 `archfold-jsd` CLI。
+- **`archfold-doc` Agent Skill（`skills/archfold-doc`）**：可通过 `npx skills` 安装，附带完整 `jsd` 语法规范与常见建模范式。
+- **类型声明与范本**：提供独立类型声明 `types/archfold-jsd.d.ts`，以及多模数据、K8S 订阅、服务穿透库表字段和单文件 TypeScript 完整架构示例。
 
-本版本不包含多文档项目合图、跨文档引用、流程分组扩展、多人协同、自由拖拽编辑器或图形渲染引擎实现。
+---
+
+## 安装 `@archfold/jsd` 导出包（推荐用于代码编写与智能提示）
+
+```bash
+# npm
+npm install -D @archfold/jsd
+
+# pnpm
+pnpm add -D @archfold/jsd
+
+# yarn
+yarn add -D @archfold/jsd
+
+# bun
+bun add -d @archfold/jsd
+```
+
+### 方式一：单文件直接 `import` 撰写全量架构（完整代码提示）
+
+在任意 `.ts` 或 `.js` 文件中直接引入原语，IDE 会自动补全卡片选项、8 种色系、字段类型、`user.id` / `card.$("path")` 字段锚点与 `.to()` / `.self()` 流转链（完整示例见 [examples/full-architecture.ts](examples/full-architecture.ts)）：
+
+```ts
+// architecture.ts
+import { card, field, step } from '@archfold/jsd'
+
+const table = card.preset({ kind: 'PG · TABLE', tone: 'indigo' })
+
+const user = table({
+  name: '用户',
+  fields: {
+    id: field('uuid', { key: true }),
+    email: field('text'),
+  },
+})
+
+const order = table({
+  name: '订单',
+  fields: {
+    id: field('uuid', { key: true }),
+    userId: field(user.id, { badge: 'FK' }),
+    status: field('text', { default: 'PENDING' }),
+  },
+})
+
+const api = card({ name: '订单服务', kind: 'K8S · SERVICE', tone: 'blue' })
+
+step(
+  '① 创建订单',
+  api.self('校验参数').to('write', order.status, '写入 PENDING'),
+)
+```
+
+写完后可直接用内置 CLI 导出纯 `jsd` 或 Markdown（` ```jsd `）：
+
+```bash
+# 导出纯 jsd（可直接粘贴到 Archfold）
+npx archfold-jsd emit architecture.ts
+
+# 导出带标题的 Markdown 文档
+npx archfold-jsd emit architecture.ts --title "订单系统架构" -o docs/architecture.md
+```
+
+### 方式二：零 `import` 单文件全局提示（写完直接粘贴）
+
+在纯 `.js` 文件顶部加一行三斜杠引用（或在 `tsconfig.json` 的 `compilerOptions.types` 加入 `"@archfold/jsd/globals"`）：
+
+```js
+// @ts-check
+/// <reference types="@archfold/jsd/globals" />
+
+const user = card({
+  name: '用户',
+  kind: 'PG · TABLE',
+  tone: 'indigo',
+  fields: {
+    id: field('uuid', { key: true }),
+    name: field('text'),
+  },
+})
+```
+
+### 方式三：多文件模块化拆分与拓扑合图
+
+大型项目可按 `models/`、`services/`、`flows/` 拆分多个文件并通过相对 `import` 引用彼此，再一键按依赖拓扑合并为单份 `jsd`：
+
+```bash
+npx archfold-jsd compose ./arch --title "全量系统架构" -o docs/architecture.md
+```
+
+完整 API 与 CLI 说明见 [packages/jsd/README.md](packages/jsd/README.md)。
+
+---
 
 ## 安装 Skill
 
@@ -47,7 +140,7 @@ npx skills update
 npx skills remove archfold-doc
 ```
 
-> 安装后的 Skill 包自包含 `SKILL.md` 与 `references/`；仓库根目录的 `examples/` 与 `types/` 仍可在 GitHub 查阅。
+> 安装后的 Skill 包自包含 `SKILL.md` 与 `references/`；仓库根目录的 `examples/`、`types/` 与 `packages/jsd/` 仍可在 GitHub 查阅。
 
 ### 离线或手动安装
 
@@ -74,8 +167,22 @@ npx skills add <archfold>/skills --skill archfold-doc -a codex
 archfold/
 ├── README.md
 ├── LICENSE
+├── package.json                      # pnpm workspace 根脚本
+├── pnpm-workspace.yaml
 ├── .github/workflows/
-│   └── validate-skill.yml            # CI：Skill 结构校验 + npx 发现验证
+│   ├── validate-skill.yml            # CI：Skill 校验 + @archfold/jsd 构建与测试
+│   └── publish-jsd.yml               # CD：推送版本 tag 自动发布 @archfold/jsd 到 npm
+├── packages/jsd/                     # 可发布至 npm 的 @archfold/jsd 导出包
+│   ├── package.json
+│   ├── README.md
+│   ├── globals.d.ts
+│   ├── src/
+│   │   ├── index.ts
+│   │   ├── types.ts
+│   │   ├── runtime.ts
+│   │   ├── compose.ts
+│   │   └── cli.ts
+│   └── test/
 ├── scripts/
 │   └── validate-skill.mjs            # Skill 结构与引用校验
 ├── skills/archfold-doc/
@@ -85,12 +192,13 @@ archfold/
 │       └── patterns.md
 ├── types/archfold-jsd.d.ts
 └── examples/
+    ├── full-architecture.ts          # 单文件 import @archfold/jsd 全量架构范本
     ├── comment-data-model.md
     ├── subscription-flow.md
     └── service-to-table.md
 ```
 
-## 快速示例
+## 快速示例（Markdown `jsd` 代码块）
 
 ````markdown
 ```jsd
@@ -118,6 +226,7 @@ comment = table({
 
 ## 示例与规范
 
+- [单文件 TypeScript 全量架构示例](examples/full-architecture.ts)：直接 `import { card, field, step } from '@archfold/jsd'`，完整代码提示并可一键导出纯 `jsd` / Markdown。
 - [评论系统多模数据建模](examples/comment-data-model.md)：PostgreSQL、Redis、MongoDB、公共字段展开与自引用。
 - [K8S 订阅三阶段流程](examples/subscription-flow.md)：容器归属、预设、内部处理、异步回传与字段写入。
 - [服务调用穿透库表字段](examples/service-to-table.md)：服务流转直达字段锚点，并保留字段引用线。
@@ -125,14 +234,26 @@ comment = table({
 - [常见建模范式](skills/archfold-doc/references/patterns.md)：场景选择、建模要点与易错点。
 - [TypeScript 类型声明](types/archfold-jsd.d.ts)：供 IDE 与 AI 查阅接口形态。
 
-## 校验与贡献
+## 开发、校验与发布
 
 ```bash
-# 校验 SKILL.md 元数据、相对引用与示例围栏
+# 安装依赖并构建、类型检查、运行测试与 Skill 校验
+pnpm install
+pnpm run validate
+
+# 单独校验 SKILL.md 元数据、相对引用与示例围栏
 node scripts/validate-skill.mjs
+
+# 预览将发布到 npm 的包内容
+cd packages/jsd && npm pack --dry-run
+
+# 自动发版（推荐）：更新版本号、提交并推送 tag，触发 GitHub Actions 自动发布 npm 与 GitHub Release
+pnpm --filter @archfold/jsd exec npm version patch --no-git-tag-version
+git add packages/jsd/package.json && git commit -m "chore(jsd): release v0.1.1"
+git tag v0.1.1 && git push && git push origin v0.1.1
 ```
 
-修改 `SKILL.md`、`references/` 或示例后请运行上述脚本；确保每个 `jsd` 代码块至少声明一张卡片，且所有相对链接存在。CI 会在 push / PR 时执行同一检查（`.github/workflows/validate-skill.yml`）。
+修改 `SKILL.md`、`references/`、示例或 `packages/jsd` 后请运行 `pnpm run validate`；CI 会在 push / PR 时自动执行全部检查（`.github/workflows/validate-skill.yml`）。
 
 ## 许可
 

@@ -1,0 +1,96 @@
+name: Publish @archfold/jsd to npm
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+      - 'jsd-v*.*.*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run build, tests, and npm pack without publishing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: publish-jsd
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Validate & Publish @archfold/jsd
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.13.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify tag matches packages/jsd/package.json version
+        id: version
+        shell: bash
+        run: |
+          PKG_VERSION=$(node -p "require('./packages/jsd/package.json').version")
+          echo "pkg_version=${PKG_VERSION}" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#jsd-v}"
+            TAG_VERSION="${TAG_VERSION#v}"
+            if [[ "${TAG_VERSION}" != "${PKG_VERSION}" ]]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} (${TAG_VERSION}) does not match packages/jsd/package.json version (${PKG_VERSION})."
+              exit 1
+            fi
+          fi
+          echo "Publishing @archfold/jsd@${PKG_VERSION}"
+
+      - name: Build, typecheck, test, and validate skill
+        run: pnpm run validate
+
+      - name: Dry-run pack preview
+        working-directory: packages/jsd
+        run: npm pack --dry-run
+
+      - name: Publish to npm
+        if: ${{ inputs.dry_run != true }}
+        working-directory: packages/jsd
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PKG_VERSION: ${{ steps.version.outputs.pkg_version }}
+        run: |
+          if [[ -n "${NPM_TOKEN}" ]]; then
+            echo "Authenticating with NPM_TOKEN secret..."
+            printf "//registry.npmjs.org/:_authToken=%s\n" "${NPM_TOKEN}" > ~/.npmrc
+          else
+            echo "No NPM_TOKEN secret set; using npm Trusted Publishing (OIDC)..."
+          fi
+          if [[ "${PKG_VERSION}" == *-* ]]; then
+            npm publish --provenance --access public --tag next
+          else
+            npm publish --provenance --access public
+          fi
+
+      - name: Create GitHub Release
+        if: ${{ github.ref_type == 'tag' && inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" \
+              --title "@archfold/jsd v${{ steps.version.outputs.pkg_version }}" \
+              --generate-notes
+          fi

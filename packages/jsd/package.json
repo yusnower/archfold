@@ -1,0 +1,79 @@
+{
+  "name": "@archfold/jsd",
+  "version": "0.1.1",
+  "description": "Type-safe DSL primitives, IDE IntelliSense definitions, and JSD emitter/composer for Archfold architecture diagrams.",
+  "license": "MIT",
+  "author": "yusnower",
+  "homepage": "https://github.com/yusnower/archfold#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yusnower/archfold.git",
+    "directory": "packages/jsd"
+  },
+  "bugs": {
+    "url": "https://github.com/yusnower/archfold/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "globals.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "bin": {
+    "archfold-jsd": "./dist/esm/cli.js"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./types": {
+      "import": {
+        "types": "./dist/esm/types.d.ts"
+      },
+      "require": {
+        "types": "./dist/cjs/types.d.ts"
+      }
+    },
+    "./globals": {
+      "types": "./globals.d.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "build:esm": "tsc -p tsconfig.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json && node -e \"import('node:fs').then(fs => fs.writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }, null, 2) + '\\n'))\"",
+    "build": "pnpm run clean && pnpm run build:esm && pnpm run build:cjs && node -e \"import('node:fs').then(fs => { try { fs.chmodSync('dist/esm/cli.js', 0o755) } catch {} })\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "prepublishOnly": "pnpm run build && pnpm run typecheck && pnpm run test"
+  },
+  "keywords": [
+    "archfold",
+    "jsd",
+    "architecture",
+    "diagram-as-code",
+    "erd",
+    "flowchart",
+    "typescript",
+    "intellisense",
+    "dsl"
+  ]
+}
